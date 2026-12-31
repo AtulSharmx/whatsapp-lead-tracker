@@ -4,6 +4,13 @@ import re
 NON_NAMES = {
     "hi", "hello", "hey", "urgent", "note", "query", "order", "enquiry", "inquiry",
     "bhaiya", "bhai", "sir", "madam", "maam", "bro", "please", "pls", "customer",
+    "message", "msg", "item", "items", "product", "list", "saman", "saaman",
+    "namaste", "namaskar",
+}
+
+LABEL_WORDS = {
+    "saman", "saaman", "order", "list", "items", "item", "enquiry",
+    "inquiry", "query", "note", "message", "msg", "product",
 }
 
 INTRO_STOP = {
@@ -29,18 +36,18 @@ PRODUCT_PATTERNS = [
 
 # Alag-alag Hinglish spellings ko ek sahi canonical product naam me map karo
 KIRANA_PRODUCTS = [
-    ("aata", r"\b(?:a+t+a+|a+t{2,}[ae]|a+t+h+a+|wheat\s+flour)\b"),
-    ("chawal", r"\b(?:ch+a+[vw]+a*l+|basmati(?:\s+rice)?|rice)\b"),
-    ("doodh", r"\b(?:d+h?o{2,}d+h*|d+o+d+h+|d+h?ud+h+|milk)\b"),
-    ("sabun", r"\b(?:s+h?a+b+(?:oo+|u+)n+|soap)\b"),
-    ("tel", r"\b(?:tel|teel|tail|teil|tael|oil)\b"),
-    ("cheeni", r"\b(?:ch+h?(?:ee+|i+)n+(?:ee+|i+|y)|sh+a+k+a*r|s+a+k+a+r|sugar)\b"),
-    ("namak", r"\b(?:n+[au]?m+[au]?k+|salt)\b"),
-    ("masala", r"\b(?:m+a*s+a+l+(?:a+|e+y?)|spices?)\b"),
-    ("chai patti", r"\b(?:(?:ch+a+[iy]?e?|tea)\s*-?\s*(?:ki\s+)?p+a*t+(?:i+|e{2,})|tea\s+(?:powder|lea(?:f|ves)))\b"),
-    ("biscuit", r"\b(?:b+i+s+[ck]+(?:u?i|iu|oo+|u|e|o)?t+e?s?|bicsuit)\b"),
-    ("shampoo", r"\b(?:s+h?[ae]m+p+(?:oo+|u+|o+e?|ow)s?)\b"),
-    ("detergent", r"\b(?:d+[ei]t+[aei]?r[gj][ae]?nt[es]?|surf(?:\s+excel)?|washing\s+powder)\b"),
+    ("aata", r"\b(?:a+t+a+|a{2,}t+[ae]|a+t{2,}[ae]|a+t+h+a+|wheat\s+flour)\b"),
+    ("chawal", r"\b(?:ch+a+[vw]+[ae]*l+|basmati(?:\s+rice)?|rice)\b"),
+    ("doodh", r"\b(?:d+h?o{2,}d+h*|d+o+d+h+|d+h?u+d+h+|milk)\b"),
+    ("sabun", r"\b(?:s+h?a+b+(?:oo+|u+|o)n+|soaps?)\b"),
+    ("tel", r"\b(?:tel|teel|tail|teil|tael|oils?)\b"),
+    ("cheeni", r"\b(?:ch+h?(?:ee+|e|i+)n+(?:ee+|i+|y)|sh+a+k+(?:a*r|ker)|s+a+k+(?:a*r|ker)|sugar)\b"),
+    ("namak", r"\b(?:n+[au]?m+[au]?(?:c?k+|kh)|salts?)\b"),
+    ("masala", r"\b(?:m+a*s+a+l+(?:a+|e+y?|o+n?)|spices?)\b"),
+    ("chai patti", r"\b(?:(?:ch+a+[iy]?e?|tea)\s*-?\s*(?:ki[\s-]+)?p+a*t+(?:i+|e{2,}|y)|tea\s+(?:powder|lea(?:f|ves)))\b"),
+    ("biscuit", r"\b(?:b+i+s+[ck]+(?:u?i|iu|oo+|u|e|o|a)?t+[ei]?s?|bicsuit)\b"),
+    ("shampoo", r"\b(?:s+h?[ae]m+p+h?(?:oo+|u+|o+e?|ow)s?)\b"),
+    ("detergent", r"\b(?:d+[ei]t+[aeiu]?r[gjz][ae]?nt[es]?|s[au]rf(?:\s+excel)?|washing\s+powder)\b"),
     ("ghee", r"\b(?:g+h+e{2,}|g+h+i+)\b"),
     ("dahi", r"\b(?:d+a+h+(?:i+|e{2,})|curd)\b"),
     ("paneer", r"\b(?:p+a+n+(?:ee+|i+)r|paner)\b"),
@@ -53,14 +60,19 @@ KIRANA_PRODUCTS = [
     ("toothpaste", r"\b(?:tooth\s*paste|colgate|manjan)\b"),
     ("bread", r"\b(?:bread|bred)\b"),
     ("butter", r"\b(?:butter|buter|makk?han)\b"),
-    ("dal", r"\b(?:(?:toor|tuvar|arhar|moong|mung|masoor|urad|chana)\s+da+l|\d+\s*(?:kg|kilo|g|gm|gram|packet|pkt)\s+da+l)\b"),
+    (
+        "dal",
+        r"\b(?:(?:toor|tuvar|arhar|moong|mung|masoor|urad|chana)\s+(?:ki\s+)?da+l"
+        r"|\d+\s*(?:kg|kilo|g|gm|gram|packet|pkt)\s+da+l"
+        r"|da+l(?=\s+(?:chahiye|chahie|chaiye|lena|pack|bhej\s+(?:do|dena|de)|ka\s+(?:rate|price|bhav|da+m)|mileg[aei]|available|h(?:ai)?\s+kya)))\b",
+    ),
 ]
 
 DEFERRED_URGENCY_PATTERNS = (
-    r"\b(?:koi|itni|zyada|jada|kuch)?\s*(?:jaldi|jldi|urgent)\s+(?:nahi|nhi|na|mat)(?:\s+h(?:ai)?)?\b",
-    r"\bnot\s+urgent\b",
+    r"\b(?:koi|itni|zyada|jada|kuch)?\s*(?:jaldi|jldi|urgent)\s+(?:ki\s+)?(?:koi\s+)?(?:zar+[ou]+r+at\s+)?(?:nahi|nhi|na|mat)(?:\s+h(?:ai)?)?\b",
+    r"\bnot\s+(?:very\s+|that\s+|so\s+)?urgent\b",
     r"\bno\s+(?:hurry|rush)\b",
-    r"\bba+d\s*(?:me|mein)\b(?!\s+mat\b)",
+    r"\bba+d\s*(?:me|mein)\b(?!\s+(?:mat|nahi|nhi|na)\b)",
     r"\bbaadme\b",
     r"\ba+ra+m\s+se\b",
     r"\bjab\s+time\s+mile\b",
@@ -68,10 +80,15 @@ DEFERRED_URGENCY_PATTERNS = (
 
 NON_URGENT_ABHI_PATTERNS = (
     r"\babhi\s+tak\b",
-    r"\babhi\s+(?:nahi|nhi|na|mat)\b",
-    r"\babhi\s+(?:bas|sirf)\s+puch\w*\b",
-    r"\b(?:price|rate|cost|mrp|kya\s+h(?:ai)?)\b[^.?!\n]{0,25}\babhi\b",
-    r"\babhi\s+(?:kya\s+)?(?:price|rate|cost)\b",
+    r"\babhi\s+(?:to\s+)?(?:nahi|nhi|na|mat)\b",
+    r"\babhi\s+(?:to\s+)?(?:bas|sirf)\b[^.?!\n]{0,30}\b(?:puch|pooch|dekh|price|rate|cost|mrp|bha+v|da+m|ja+nka+ri|info|bata|bta)\w*",
+    r"\b(?:price|rate|cost|mrp|bha+v|da+m|kya\s+h(?:ai)?)\b[^.?!\n]{0,25}\babhi\b",
+    r"\babhi\s+(?:kya\s+)?(?:price|rate|cost|bha+v|da+m)\b",
+)
+
+URGENT_ACTION_HINTS = (
+    r"\b(?:chahiye|chahie|chaiye|chaye|bhej\w*|bhijwa\w*|bhejwa\w*|mangwa\w*|de\s*do|dedo|dena|lena|order|pack|book)\b",
+    r"\b(?:zar+[ou]+r+i|emergency|function)\b",
 )
 
 HIGH_URGENCY_PATTERNS = (
@@ -81,7 +98,7 @@ HIGH_URGENCY_PATTERNS = (
     r"\bimmediately\b",
     r"\bemergency\b",
     r"\bright\s+now\b",
-    r"\btur+a*nt\b",
+    r"\btur+a*nt+h?\b",
     r"\bfa?uran\b",
     r"\bjaldi(?:\s+(?:chahiye|bhej\w*|do|dena|kar\w*))?\b",
     r"\bjldi\b",
@@ -103,7 +120,7 @@ MEDIUM_URGENCY_PATTERNS = (
 NO_FOLLOWUP_PATTERNS = (
     r"\bdo\s*not\s+message\b",
     r"\bdon'?t\s+message\b",
-    r"\b(?:mat\s+message|message\s+mat|msg\s+mat)\b",
+    r"\b(?:mat\s+(?:message|msg)|message\s+mat|msg\s+mat)\b",
     r"\bdobara\s+(?:message|msg|mat\s+bhejna)\b",
     r"\b(?:message|msg|offer|update)\s+mat\s+bhejna\b",
     r"\bstop\s+messaging\b",
@@ -163,10 +180,10 @@ ORDER_STATUS_PATTERNS = (
 )
 
 PRICE_PATTERNS = (
-    r"\b(?:price|rate|cost|mrp|discount|bha+v|da+m|keemat|kimat)\b",
-    r"\bkitn[aei]\s+(?:ka|ki|ke|me|mein|rupay|rupees|rs|pais[ae]|hoga|hogi|hua|hue|padega|padegi|lagega)\b",
+    r"\b(?:price|rate|cost|mrp|discount|offer|bha+v|da+m|keemat|kimat)\b",
+    r"\bkitn[aei]\s+(?:ka|ki|ke|me|mein|wala|wali|tak|rupay|rupaye|rupaiye|rupe|rupees|rs|pais[ae]|hoga|hogi|hua|hue|padega|padegi|padenge|lagega|lagegi|lagenge)\b",
     r"\bhow\s+much\b",
-    r"\bkya\s+(?:price|rate|bha+v|da+m|cost)\b",
+    r"\bk(?:ya|is)\s+(?:price|rate|bha+v|da+m|cost|hisa+b)\b",
     r"\b(?:total|bill)\s+kitn[ae]\b",
     r"\bkitn[ae]\s+(?:total|bill)\b",
 )
@@ -175,6 +192,7 @@ AVAILABILITY_PATTERNS = (
     r"\bavailable\b",
     r"\bstock\b",
     r"\bmileg[aei]\b",
+    r"\bmil\s+(?:jayeg[aei]|jaayeg[aei]|sakt[aei])\b",
     r"\bmilt[aei]\s+h(?:ai)?\b",
     r"\brakhte\s+h(?:o|ai)?\b",
     r"\bpaas\b[^.?!\n]{0,30}\bh(?:ai)?\b",
@@ -183,10 +201,11 @@ AVAILABILITY_PATTERNS = (
 
 INFO_PATTERNS = (
     r"\b(?:ja+nka+ri|info(?:rmation)?|details?)\b",
-    r"\b(?:sirf|bas|only|just)\s+(?:puch|pooch|ja+nka+ri|asking|dekh)\w*\b",
-    r"\b(?:kaun\s*s[aei]|kons[aei]|brand|variety|quality|expiry|timing|catalog(?:ue)?)\b",
-    r"\b(?:home\s+delivery|delivery\s+hoti|cod\s+h(?:ai)?)\b",
-    r"\bke\s+ba+re\s+me\b",
+    r"\b(?:sirf|bas|only|just)\s+(?:puch|pooch|pata|ja+nka+ri|info|asking|dekh|bata)\w*\b",
+    r"\bpata\s+(?:karna|krna|lagana)\b",
+    r"\b(?:kaun\s*s[aei]|kons[aei]|kaun\s+kaun|kon\s+kon|kya\s+kya|brand|variety|quality|expiry|timing|catalog(?:ue)?)\b",
+    r"\b(?:(?:home\s+)?delivery\s+(?:hoti|hogi|karte|krte|available|milegi)|cod\s+h(?:ai)?)\b",
+    r"\bk[ae]?\s+ba+re\s+m(?:e|ein|ai)\b",
 )
 
 MEDIA_INFO_PATTERNS = (
@@ -197,26 +216,29 @@ UNCLEAR_HINTS = (
     r"\bsamajh\s+(?:nahi|nhi)\b",
     r"\bpata\s+(?:nahi|nhi)\b",
     r"\bsoch\s+ke\b",
+    r"\bpuch\s+ke\s+bata\w*\b",
+    r"\bba+d\s+me\s+bata\w*\b",
     r"\bdecide\s+(?:nahi|nhi)\b",
     r"\bconfirm\s+(?:nahi|nhi)\b",
-    r"\bconfused?\b",
+    r"\b(?:shayad|maybe|confused?)\b",
 )
 
 BUY_NEGATIONS = (
     r"\b(?:nahi|nhi|na)\s+(?:chahiye|chahie|chaiye|chaye|lena|kharidna)\b",
     r"\border\s+(?:nahi|nhi|cancel)\b",
     r"\bcancel\s+kar\w*\b",
-    r"\bmat\s+bhej\w*\b",
+    r"\bmat\s+(?:bhej\w*|rakh\w*|pack)\b",
+    r"\b(?:reh(?:ne)?|ja+ne)\s+(?:do|de|dena)\b",
 )
 
 NON_BUY_CHAHIYE = r"\b(?:ja+nka+ri|info(?:rmation)?|details?|photo|pic|list|menu|rate|price|bill|reply|update)\s+(?:chahiye|chahie|chaiye|chaye)\b"
 NON_BUY_BHEJ = r"\b(?:photo|pic|list|menu|rate|price|bill|details?|reply)\s+bhej\w*\b"
-NON_BUY_DENA = r"\b(?:bata|bta|kar|kr|bhej|de|jaane|reh|bol|puch|soch|samajh)\s+dena\b"
+NON_BUY_DENA = r"\b(?:bata|bta|(?:update|confirm|reply|msg|message|call)\s+k[ae]?r|ja+ne|reh(?:ne)?|bol|puch|pooch|soch|samajh)\s+(?:de(?:na)?|k[ae]?r\s+dena)\b"
 
 BUY_PATTERNS = (
-    r"\b(?:lena\s+h(?:ai)?|kharidna|buy|(?:side|alag)\s+rakh\w*)\b",
+    r"\b(?:lena\s+(?:h(?:ai)?|tha|padega)|kharidna|buy|(?:side|alag)\s+rakh\w*|rakh(?:na|\s*(?:lena|dena|do)))\b",
     r"\b(?:pack\s*(?:kar\w*|kr\w*|rakh\w*)|book(?:\s*(?:kar\w*|kr\w*))?|note\s+(?:kar|kr)\w*)\b",
-    r"\border\s+(?:kar\w*|kr\w*|rakh\w*|le\s*lo|likh\w*|de\s*do|de\s*dena|dedo|place)\b",
+    r"\border\s+(?:kar\w*|kr\w*|rakh\w*|le\s*lo|likh\w*|de\s*do|de\s*dena|dedo|place|confirm)\b",
     r"\b(?:de\s*do|dedo|de\s*dena|dedena|de\s*dijiye|dedijiye|bhijwa\w*|bhejwa\w*|mangwa\w*)\b",
     r"\bbhej(?:\s*(?:do|de|dena|dijiye)|o|na)\b",
     r"\b(?:chahiye|chahie|chaiye|chaye)\b",
@@ -242,29 +264,54 @@ def _overlaps(span, used):
 
 def _is_verb_aata(text, start, end, matched):
     # "aata" jab verb ho ("nahi aata", "kitne ka aata hai") to flour mat maano
-    if "tt" in matched.lower() or "flour" in matched.lower():
+    low_match = matched.lower()
+    if "tt" in low_match or "flour" in low_match or low_match.endswith("e"):
         return False
+
     before = text[:start].lower()
     after = text[end:].lower()
     if re.search(
-        r"(?:nahi|nhi|na|samajh|kaam|kitne\s+k[aei]|kitne\s+me|kitna|kab|kahan|kyu|kaise)\s+$",
+        r"(?:nahi|nhi|na|samajh|kaam|pasand|yaad|maza|late|roj|daily|ghar|yahan|wahan|kab|kahan|kyu|kaise|kitne\s+k[aei]|kitne\s+me|kitna|kitne\s+baje)\s+$",
         before,
     ):
         return True
-    if re.match(r"^\s+(?:tha|thi|the|hoga|hogi|rehta|raha|jaata|jata)\b", after):
+    if re.match(r"^\s+(?:tha|thi|the|hu+n?|hoon|rehta|raha|jaata|jata)\b", after):
         return True
-    if re.match(r"^\s+h(?:ai)?\b", after) and not re.match(r"^\s+h(?:ai)?\s+kya\b", after):
-        if re.search(
-            r"(?:pasand|yaad|samajh|kaam|maza|late|roj|daily|ghar|yahan|wahan)\s+$",
-            before,
-        ):
+
+    has_shop_ctx = re.search(r"\b(?:pa+s|duka+n|shop|stock|available)\b", after)
+    has_brand_before = re.search(r"\b(?:brand|company|variety|packet|kg|kilo)\s+k[aei]\s+$", before)
+    has_verb_q_before = re.search(
+        r"\b(?:kab|kahan|kyu|kaise|nahi|nhi|kitne\s+k[aei]|kitne\s+me|kitne\s+baje)\b[^.?!\n]{0,25}$",
+        before,
+    )
+
+    if re.match(r"^\s+(?:hoga|hogi)\b", after):
+        return bool(has_verb_q_before and not has_shop_ctx and not has_brand_before)
+
+    if re.match(r"^\s+h(?:ai)?\b", after):
+        if re.match(r"^\s+h(?:ai)?\s+(?:kya|aapke|apke|shop|duka+n|stock|available)\b", after):
+            return False
+        if has_verb_q_before and not has_brand_before:
             return True
-        if not re.search(
-            r"(?:aur|ya|\d+|kg|kilo|gm|g|packet|pkt|bori|bhaiya|bhai|sir|madam)\s+$",
+        if before.strip() and not re.search(
+            r"(?:aur|ya|\d+|kg|kilo|gm|g|packet|pkt|bori|bhaiya|bhai|sir|madam|maam|ashirvaad|aashirvaad|chakki|fortune|pillsbury)\s+$",
             before,
         ):
             return True
     return False
+
+
+def _clean_for_high_urgency(low):
+    # "jaldi nahi hai" / "baad me chalega" jaise phrases urgent nahi hain
+    if _has_any(low, DEFERRED_URGENCY_PATTERNS):
+        return ""
+
+    # "abhi tak" aur sirf rate/jaankari wala "abhi" urgent nahi hota
+    clean = _strip_patterns(low, NON_URGENT_ABHI_PATTERNS)
+    if re.search(r"\babhi\b", clean) and _has_any(clean, PRICE_PATTERNS + INFO_PATTERNS):
+        if not _has_any(clean, URGENT_ACTION_HINTS):
+            clean = re.sub(r"\babhi\b", " ", clean)
+    return clean
 
 
 def read_messages(path):
@@ -281,16 +328,27 @@ def read_messages(path):
 
 
 def split_msg(raw):
-    text = re.sub(r"^\[\d{1,2}:\d{2}(?:\s*[ap]m)?\]\s*", "", raw.strip(), flags=re.I)
-    text = re.sub(r"^\d{1,2}:\d{2}(?:\s*[ap]m)?\s*[-:]\s*", "", text, flags=re.I)
+    text = re.sub(
+        r"^\[(?:\d{1,2}/\d{1,2}/\d{2,4},?\s*)?\d{1,2}:\d{2}(?:\s*[ap]m)?\]\s*",
+        "",
+        raw.strip(),
+        flags=re.I,
+    )
+    text = re.sub(
+        r"^(?:\d{1,2}/\d{1,2}/\d{2,4},?\s*)?\d{1,2}:\d{2}(?:\s*[ap]m)?\s*[-:]\s*",
+        "",
+        text,
+        flags=re.I,
+    )
 
     if ":" in text:
         left, right = text.split(":", 1)
         name = left.strip()
         words = name.split()
         if 1 <= len(words) <= 3 and name.lower() not in NON_NAMES:
-            if all(w.replace(".", "").isalpha() for w in words):
-                return name, right.strip()
+            if not any(w.lower() in LABEL_WORDS for w in words):
+                if all(w.replace(".", "").isalpha() for w in words):
+                    return name, right.strip()
 
     m = re.search(r"\bthis is\s+([A-Z][a-z]+)\b", text)
     if not m:
@@ -332,12 +390,7 @@ def find_product(text):
 
 def find_urgency(text):
     low = text.lower()
-    # "jaldi nahi hai" / "baad me chalega" jaise phrases urgent nahi hain
-    if _has_any(low, DEFERRED_URGENCY_PATTERNS):
-        clean = ""
-    else:
-        # "abhi tak" aur "price kya hai abhi" ko urgent mat maano
-        clean = _strip_patterns(low, NON_URGENT_ABHI_PATTERNS)
+    clean = _clean_for_high_urgency(low)
 
     if clean and _has_any(clean, HIGH_URGENCY_PATTERNS):
         return "high"
