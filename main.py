@@ -2,13 +2,13 @@ import csv
 from pathlib import Path
 import sys
 
-from followups import make_draft
+from followups import make_draft, priority_reason, sort_by_priority
 from leads import collect_leads, read_messages
 
 ROOT = Path(__file__).parent
 INPUT_FILE = ROOT / "data" / "sample_messages.txt"
 OUTPUT_FILE = ROOT / "output" / "leads.csv"
-COLUMNS = ["name", "intent", "product", "urgent", "followup_ok", "needs_review", "reason", "draft", "message"]
+COLUMNS = ["name", "intent", "product", "urgent", "priority_score", "followup_ok", "needs_review", "reason", "followup_reason", "draft", "message"]
 
 
 def save_table(leads, path):
@@ -34,6 +34,7 @@ def print_summary(leads, total, skipped, out_path):
     print(f"Missing name:       {len(no_name)}")
     print()
 
+    print("Follow-up list (hot leads first):")
     for lead in leads:
         tag = ""
         if lead["urgent"] == "high":
@@ -42,7 +43,8 @@ def print_summary(leads, total, skipped, out_path):
             tag = f" [NEEDS REVIEW: {lead['reason']}]"
         elif lead["followup_ok"] == "no":
             tag = " [DO NOT MESSAGE]"
-        print(f"- {lead['name']} | {lead['intent']} | {lead['product']}{tag}")
+        print(f"- {lead['name']} | {lead['intent']} | {lead['product']} | score {lead['priority_score']}{tag}")
+        print(f"  Reason: {lead['followup_reason']}")
 
     print()
     print(f"Saved table to: {out_path}")
@@ -60,7 +62,9 @@ def main():
         return
 
     leads, skipped = collect_leads(messages)
+    leads = sort_by_priority(leads)
     for lead in leads:
+        lead["followup_reason"] = priority_reason(lead)
         lead["draft"] = make_draft(lead)
 
     save_table(leads, OUTPUT_FILE)

@@ -188,6 +188,13 @@ PRICE_PATTERNS = (
     r"\bkitn[ae]\s+(?:total|bill)\b",
 )
 
+LOCATION_PATTERNS = (
+    r"\b(?:address|location|map|directions?|ra+st[ae]|raste)\b",
+    r"\b(?:duka+n|shop|store)\b[^.?!\n]{0,20}\b(?:kaha+n?|kidhar|jagah)\b",
+    r"\b(?:kaha+n?|kidhar)\b[^.?!\n]{0,20}\b(?:duka+n|shop|store)\b",
+    r"\b(?:duka+n|shop|store)\s+ka\s+pata\b",
+)
+
 AVAILABILITY_PATTERNS = (
     r"\bavailable\b",
     r"\bstock\b",
@@ -449,6 +456,35 @@ def find_intent(text, followup_ok):
     return "unclear"
 
 
+def has_price_ask(text):
+    return _has_any(text.lower(), PRICE_PATTERNS)
+
+
+def has_location_ask(text):
+    return _has_any(text.lower(), LOCATION_PATTERNS)
+
+
+def find_priority_score(text, product, intent, urgent, followup_ok):
+    if followup_ok == "no":
+        return 0
+
+    # Product interest + buy intent + urgency + price/location ask
+    score = 0
+    if product:
+        score += 3
+    if intent == "buy":
+        score += 2
+    if urgent == "high":
+        score += 3
+    elif urgent == "medium":
+        score += 1
+    if has_price_ask(text):
+        score += 2
+    if has_location_ask(text):
+        score += 2
+    return score
+
+
 def collect_leads(messages):
     leads = []
     seen = set()
@@ -470,6 +506,7 @@ def collect_leads(messages):
         followup_ok = check_followup(body)
         intent = find_intent(body, followup_ok)
         urgent = find_urgency(body)
+        priority_score = find_priority_score(body, product, intent, urgent, followup_ok)
 
         reasons = []
         if intent == "unclear":
@@ -487,6 +524,7 @@ def collect_leads(messages):
             "intent": intent,
             "product": product or "not mentioned",
             "urgent": urgent,
+            "priority_score": priority_score,
             "followup_ok": followup_ok,
             "needs_review": "yes" if needs_review else "no",
             "reason": "; ".join(reasons),

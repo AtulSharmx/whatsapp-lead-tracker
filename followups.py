@@ -1,3 +1,55 @@
+from leads import has_location_ask, has_price_ask
+
+
+def sort_by_priority(leads):
+    return sorted(leads, key=lambda lead: lead["priority_score"], reverse=True)
+
+
+def priority_reason(lead):
+    if lead["followup_ok"] == "no":
+        return "customer ne follow-up mana kiya hai, message mat karo"
+    if lead["product"] == "not mentioned":
+        return "product clear nahi hai, pehle confirm karo"
+    if lead["followup_ok"] == "conflict":
+        return "follow-up ki baat clear nahi hai, pehle confirm karo"
+
+    intent = lead["intent"]
+    product = lead["product"]
+    parts = []
+
+    if intent == "price_check":
+        parts.append("price poocha tha")
+    elif intent == "buy":
+        parts.append(f"{product} lena hai")
+    elif intent == "availability":
+        parts.append("stock poocha tha")
+    elif intent == "order_status":
+        parts.append("order ka update maanga hai")
+    elif intent == "exchange_return":
+        parts.append("exchange/return ka message hai")
+    elif intent == "repair_support":
+        parts.append("repair ka message hai")
+    elif intent == "info":
+        parts.append("jaankari maangi hai")
+    else:
+        parts.append("message clear nahi hai")
+
+    if has_price_ask(lead["message"]) and intent != "price_check":
+        parts.append("price bhi poocha tha")
+    if has_location_ask(lead["message"]):
+        parts.append("location bhi poocha tha")
+    if lead["urgent"] == "high":
+        parts.append("jaldi chahiye")
+    elif lead["urgent"] == "medium":
+        parts.append("thoda jaldi chahiye")
+
+    if len(parts) == 1:
+        detail = parts[0]
+    else:
+        detail = ", ".join(parts[:-1]) + " aur " + parts[-1]
+    return f"{detail}, reply nahi gaya"
+
+
 def make_draft(lead):
     name = lead["name"]
     hi = f"Hi {name}," if name != "Unknown" else "Hi,"
